@@ -1,0 +1,15 @@
+{
+  "originHash" : "73661bdc463af47f853c41607d4e81e4a213993becafe5b5ab4c1879ad5cf6d5",
+  "pins" : [
+    {
+      "identity" : "youtubekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/alexeichhorn/YouTubeKit.git",
+      "state" : {
+        "revision" : "4140995e3485cd691fadb67b2820dbab2d3d84e9",
+        "version" : "0.4.7"
+      }
+    }
+  ],
+  "version" : 3
+}

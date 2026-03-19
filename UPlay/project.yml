@@ -1,0 +1,19 @@
+name: UPlay
+options:
+  bundleIdPrefix: com.ducpham
+packages:
+  YouTubeKit:
+    url: https://github.com/alexeichhorn/YouTubeKit.git
+    from: 0.1.0
+targets:
+  UPlay:
+    type: application
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources: [Sources/UPlay]
+    dependencies:
+      - package: YouTubeKit
+    settings:
+      base:
+        ENABLE_DEBUG_DYLIB: YES
+        GENERATE_INFOPLIST_FILE: YES
