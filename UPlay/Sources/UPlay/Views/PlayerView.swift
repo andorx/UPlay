@@ -14,7 +14,6 @@ struct PlayerView: View {
                     get: { self.isDraggingSlider ? self.sliderValue : audioPlayer.progress },
                     set: { self.sliderValue = $0 }
                 )
-                
                 Slider(value: binding, in: 0...1) { editing in
                     isDraggingSlider = editing
                     if !editing {
@@ -22,6 +21,7 @@ struct PlayerView: View {
                     }
                 }
                 .controlSize(.mini)
+                .padding(.top, -6)
                 
                 HStack {
                     Text(formatTime(seconds: audioPlayer.progress * audioPlayer.duration))

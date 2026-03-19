@@ -7,17 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		073B83D48A7F6A2DC2CBE278 /* URLGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9DC6263F781D6A31E5DE3 /* URLGroup.swift */; };
 		2B3F450357DD34D96ADE3888 /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 49DECCACBA42775C9E736910 /* YouTubeKit */; };
 		53775D96C40F031CB654A482 /* YouTubeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FEC3CD27DB63B0331121AF /* YouTubeService.swift */; };
 		69A9550E94092F4E71090F20 /* UPlayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0607FD21C13362156D04B89 /* UPlayApp.swift */; };
 		77541CABF7910661051C0E2B /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8066532EFC4FC887DD9F139B /* PlayerView.swift */; };
 		7C68454BCCD6380A414B930E /* AudioPlayerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E089D48A7AE4BAD9A8B3C276 /* AudioPlayerService.swift */; };
+		AF11B0B7D0673738FC89FD15 /* URLGroupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40AE78C9B29F30AB16BCB4AC /* URLGroupStore.swift */; };
 		D73D6FD686E4A7D77061EDBE /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C99AEE02D7524B31EBA854 /* MainView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		01F9DC6263F781D6A31E5DE3 /* URLGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLGroup.swift; sourceTree = "<group>"; };
 		375684D6C7E1434AE9878C96 /* UPlay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UPlay.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		39C99AEE02D7524B31EBA854 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		40AE78C9B29F30AB16BCB4AC /* URLGroupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLGroupStore.swift; sourceTree = "<group>"; };
 		72FEC3CD27DB63B0331121AF /* YouTubeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeService.swift; sourceTree = "<group>"; };
 		8066532EFC4FC887DD9F139B /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		B0607FD21C13362156D04B89 /* UPlayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UPlayApp.swift; sourceTree = "<group>"; };
@@ -40,6 +44,7 @@
 			isa = PBXGroup;
 			children = (
 				B0607FD21C13362156D04B89 /* UPlayApp.swift */,
+				7117085201F53A7F9ADEFA38 /* Models */,
 				39308E36609050377E865B44 /* Services */,
 				D52C727A1E3287026EE0F41D /* Views */,
 			);
@@ -51,9 +56,18 @@
 			isa = PBXGroup;
 			children = (
 				E089D48A7AE4BAD9A8B3C276 /* AudioPlayerService.swift */,
+				40AE78C9B29F30AB16BCB4AC /* URLGroupStore.swift */,
 				72FEC3CD27DB63B0331121AF /* YouTubeService.swift */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		7117085201F53A7F9ADEFA38 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				01F9DC6263F781D6A31E5DE3 /* URLGroup.swift */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 		963E1635BAA71802E6E44B59 = {
@@ -111,8 +125,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = C70240945ECA8D68F080E8FB /* Build configuration list for PBXProject "UPlay" */;
 			developmentRegion = en;
@@ -145,6 +157,8 @@
 				D73D6FD686E4A7D77061EDBE /* MainView.swift in Sources */,
 				77541CABF7910661051C0E2B /* PlayerView.swift in Sources */,
 				69A9550E94092F4E71090F20 /* UPlayApp.swift in Sources */,
+				073B83D48A7F6A2DC2CBE278 /* URLGroup.swift in Sources */,
+				AF11B0B7D0673738FC89FD15 /* URLGroupStore.swift in Sources */,
 				53775D96C40F031CB654A482 /* YouTubeService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

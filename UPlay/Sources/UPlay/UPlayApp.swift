@@ -4,12 +4,14 @@ import SwiftUI
 struct UPlayApp: App {
     @StateObject private var audioPlayer = AudioPlayerService()
     @StateObject private var ytService = YouTubeService()
+    @StateObject private var groupStore = URLGroupStore()
 
     var body: some Scene {
         WindowGroup {
             MainView()
                 .environmentObject(audioPlayer)
                 .environmentObject(ytService)
+                .environmentObject(groupStore)
                 .frame(minWidth: 800, minHeight: 600)
         }
     }

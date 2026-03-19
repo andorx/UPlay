@@ -21,6 +21,13 @@ public struct Track: Identifiable, Equatable {
 public final class YouTubeService: ObservableObject, @unchecked Sendable {
     public init() {}
     
+    /// Parses a YouTube URL and retrieves only the metadata (e.g. title) to avoid processing overhead for tracks.
+    public func fetchTitle(from url: URL) async throws -> String {
+        let yt = YouTube(url: url)
+        let metadata = try await yt.metadata
+        return metadata?.title ?? "Unknown Title"
+    }
+    
     /// Parses a YouTube URL and returns a playable Track containing the direct audio stream URL.
     public func fetchTrack(from url: URL) async throws -> Track {
         let yt = YouTube(url: url)
