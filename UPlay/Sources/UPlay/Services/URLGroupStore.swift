@@ -115,4 +115,17 @@ public final class URLGroupStore: ObservableObject, @unchecked Sendable {
             unassignedItems.append(item)
         }
     }
+
+    /// Looks up a song across unassigned items and all groups (for drag-and-drop).
+    func findItem(by id: UUID) -> URLItem? {
+        if let item = unassignedItems.first(where: { $0.id == id }) {
+            return item
+        }
+        for group in groups {
+            if let item = group.items.first(where: { $0.id == id }) {
+                return item
+            }
+        }
+        return nil
+    }
 }
