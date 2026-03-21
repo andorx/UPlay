@@ -6,9 +6,7 @@ struct SongListView: View {
 
     var selection: SidebarSelection?
 
-    @State private var inputURL: String = ""
-    @State private var isLoading: Bool = false
-    @State private var errorMessage: String?
+    @State private var isPresentingAddURL = false
     /// Drives list row selection highlight for the active song row.
     @State private var selectedSongID: UUID?
 
@@ -32,30 +30,6 @@ struct SongListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                TextField("Enter YouTube Video or Playlist URL", text: $inputURL)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
-                    .disabled(isLoading)
-
-                Button(action: addRootURL) {
-                    if isLoading {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text("Add")
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(inputURL.isEmpty || isLoading)
-            }
-            .padding()
-
-            if let errorMessage = errorMessage {
-                Text(errorMessage)
-                    .foregroundColor(.red)
-                    .font(.caption)
-                    .padding(.horizontal)
-            }
-
             if displayedItems.isEmpty {
                 VStack(spacing: 12) {
                     Image(systemName: "music.note")
@@ -63,11 +37,11 @@ struct SongListView: View {
                         .foregroundColor(.secondary)
                     Text("No songs")
                         .font(.headline)
-                    Text("Add a URL above or drag songs onto a group in the sidebar.")
+                    Text("Tap + to add a YouTube URL, or drag songs onto a group in the sidebar.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: 280)
+                        .frame(maxWidth: 300)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -81,6 +55,21 @@ struct SongListView: View {
             }
         }
         .navigationTitle(navigationTitle)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isPresentingAddURL = true
+                } label: {
+                    Label("Add YouTube URL", systemImage: "plus")
+                }
+                .help("Add a video or playlist URL")
+            }
+        }
+        .sheet(isPresented: $isPresentingAddURL) {
+            AddYouTubeURLSheet(isPresented: $isPresentingAddURL)
+                .environmentObject(groupStore)
+                .environmentObject(ytService)
+        }
         .onChange(of: selection) { _ in
             selectedSongID = nil
         }
@@ -88,6 +77,61 @@ struct SongListView: View {
             if let id = selectedSongID, !ids.contains(id) {
                 selectedSongID = nil
             }
+        }
+    }
+}
+
+// MARK: - Add URL sheet
+
+private struct AddYouTubeURLSheet: View {
+    @EnvironmentObject var groupStore: URLGroupStore
+    @EnvironmentObject var ytService: YouTubeService
+    @Binding var isPresented: Bool
+
+    @State private var inputURL: String = ""
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Add YouTube URL")
+                .font(.headline)
+
+            TextField("Video or playlist URL", text: $inputURL)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+                .frame(minWidth: 360)
+                .disabled(isLoading)
+                .onSubmit { addRootURL() }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .foregroundColor(.red)
+                    .font(.caption)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") {
+                    isPresented = false
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Button(action: addRootURL) {
+                    if isLoading {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("Add")
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(inputURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isLoading)
+            }
+        }
+        .padding(24)
+        .onAppear {
+            inputURL = ""
+            errorMessage = nil
+            isLoading = false
         }
     }
 
@@ -106,8 +150,8 @@ struct SongListView: View {
                 let title = try await ytService.fetchTitle(from: url)
                 await MainActor.run {
                     groupStore.addRootItem(urlString: trimmed, title: title)
-                    inputURL = ""
                     isLoading = false
+                    isPresented = false
                 }
             } catch {
                 await MainActor.run {

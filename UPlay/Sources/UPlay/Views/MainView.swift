@@ -27,7 +27,9 @@ struct MainView: View {
                     onNewGroup: { isAddingGroup = true }
                 )
             } detail: {
-                SongListView(selection: selection)
+                NavigationStack {
+                    SongListView(selection: selection)
+                }
             }
             .onChange(of: groupStore.groups) { newGroups in
                 if case .group(let id)? = selection, !newGroups.contains(where: { $0.id == id }) {
