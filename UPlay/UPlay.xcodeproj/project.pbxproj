@@ -17,6 +17,7 @@
 		C3E4F5A6B7C8D9E0F1234567 /* SongListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F5A6B7C8D9E0F12345678 /* SongListView.swift */; };
 		AF11B0B7D0673738FC89FD15 /* URLGroupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40AE78C9B29F30AB16BCB4AC /* URLGroupStore.swift */; };
 		D73D6FD686E4A7D77061EDBE /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C99AEE02D7524B31EBA854 /* MainView.swift */; };
+		E2F3A4B5C6D7890123456AB2 /* MenubarPlayerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F2A3B4C5D6789012345AB1 /* MenubarPlayerMenu.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 		B2E3F4A5B6C7D8E9F0123456 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		D4F5A6B7C8D9E0F12345678 /* SongListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongListView.swift; sourceTree = "<group>"; };
 		E089D48A7AE4BAD9A8B3C276 /* AudioPlayerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayerService.swift; sourceTree = "<group>"; };
+		E1F2A3B4C5D6789012345AB1 /* MenubarPlayerMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenubarPlayerMenu.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +96,7 @@
 			isa = PBXGroup;
 			children = (
 				39C99AEE02D7524B31EBA854 /* MainView.swift */,
+				E1F2A3B4C5D6789012345AB1 /* MenubarPlayerMenu.swift */,
 				8066532EFC4FC887DD9F139B /* PlayerView.swift */,
 				B2E3F4A5B6C7D8E9F0123456 /* SidebarView.swift */,
 				D4F5A6B7C8D9E0F12345678 /* SongListView.swift */,
@@ -163,6 +166,7 @@
 			files = (
 				7C68454BCCD6380A414B930E /* AudioPlayerService.swift in Sources */,
 				D73D6FD686E4A7D77061EDBE /* MainView.swift in Sources */,
+				E2F3A4B5C6D7890123456AB2 /* MenubarPlayerMenu.swift in Sources */,
 				77541CABF7910661051C0E2B /* PlayerView.swift in Sources */,
 				A1E2F3A4B5C6D7E8F9012345 /* SidebarView.swift in Sources */,
 				C3E4F5A6B7C8D9E0F1234567 /* SongListView.swift in Sources */,

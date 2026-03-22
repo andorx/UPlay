@@ -14,6 +14,13 @@ struct UPlayApp: App {
                 .environmentObject(groupStore)
                 .frame(minWidth: 800, minHeight: 600)
         }
+
+        MenuBarExtra {
+            MenubarPlayerMenu()
+                .environmentObject(audioPlayer)
+        } label: {
+            MenubarExtraLabel(audioPlayer: audioPlayer)
+        }
     }
 }
 
