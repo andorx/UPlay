@@ -35,6 +35,21 @@ struct MenubarPlayerMenu: View {
 
         Divider()
 
+        Picker(
+            "Repeat",
+            selection: Binding(
+                get: { audioPlayer.repeatMode },
+                set: { audioPlayer.repeatMode = $0 }
+            )
+        ) {
+            ForEach(RepeatMode.allCases, id: \.self) { mode in
+                Text(mode.menuLabel).tag(mode)
+            }
+        }
+        .pickerStyle(.menu)
+
+        Divider()
+
         Button("Show UPlay") {
             showMainWindow()
         }

@@ -5,7 +5,7 @@ struct PlayerView: View {
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0.0
     @State private var volume: Float = 1.0
-    
+
     var body: some View {
         VStack(spacing: 0) {
             // Progress Bar (acts as divider)
@@ -22,7 +22,7 @@ struct PlayerView: View {
                 }
                 .controlSize(.mini)
                 .padding(.top, -6)
-                
+
                 HStack {
                     Text(formatTime(seconds: audioPlayer.progress * audioPlayer.duration))
                     Spacer()
@@ -32,7 +32,7 @@ struct PlayerView: View {
                 .foregroundColor(.secondary)
                 .padding(.horizontal)
             }
-            
+
             HStack(spacing: 20) {
                 // Track Info
                 HStack {
@@ -48,7 +48,7 @@ struct PlayerView: View {
                             }
                         }
                         .frame(width: 40, height: 40)
-                        
+
                         VStack(alignment: .leading) {
                             Text(current.title).font(.body).lineLimit(1).frame(maxWidth: 200, alignment: .leading)
                             Text(current.author).font(.caption).foregroundColor(.secondary).lineLimit(1)
@@ -78,7 +78,7 @@ struct PlayerView: View {
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                
+
                 // Controls
                 HStack(spacing: 16) {
                     Button(action: {
@@ -88,7 +88,7 @@ struct PlayerView: View {
                         Image(systemName: "backward.fill").font(.title2)
                     }
                     .buttonStyle(PlainButtonStyle())
-                    
+
                     Button(action: {
                         audioPlayer.togglePlayPause()
                     }) {
@@ -96,18 +96,28 @@ struct PlayerView: View {
                             .font(.system(size: 32))
                     }
                     .buttonStyle(PlainButtonStyle())
-                    
+
                     Button(action: {
                         audioPlayer.nextTrack()
                     }) {
                         Image(systemName: "forward.fill").font(.title2)
                     }
                     .buttonStyle(PlainButtonStyle())
+
                 }
-                
+
                 // Volume
                 HStack {
                     Spacer()
+                    Button(action: {
+                        audioPlayer.cycleRepeatMode()
+                    }) {
+                        Image(systemName: repeatIconName(for: audioPlayer.repeatMode))
+                            .font(.title2)
+                            .foregroundColor(repeatIconAccent(for: audioPlayer.repeatMode) ? .accentColor : .secondary)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .help(repeatHelp(for: audioPlayer.repeatMode))
                     Image(systemName: "speaker.wave.1.fill").font(.caption)
                     Slider(value: $volume, in: 0...1)
                         .onChange(of: volume) { newValue in
@@ -124,12 +134,32 @@ struct PlayerView: View {
         }
         .background(Color(NSColor.controlBackgroundColor))
     }
-    
+
     private func formatTime(seconds: Double) -> String {
         guard seconds.isFinite && !seconds.isNaN else { return "0:00" }
         let mins = Int(seconds) / 60
         let secs = Int(seconds) % 60
         return String(format: "%d:%02d", mins, secs)
+    }
+
+    private func repeatIconName(for mode: RepeatMode) -> String {
+        switch mode {
+        case .off: return "repeat"
+        case .one: return "repeat.1"
+        case .all: return "repeat"
+        }
+    }
+
+    private func repeatIconAccent(for mode: RepeatMode) -> Bool {
+        mode != .off
+    }
+
+    private func repeatHelp(for mode: RepeatMode) -> String {
+        switch mode {
+        case .off: return "Repeat off — click to repeat one track"
+        case .one: return "Repeat one — click to repeat all in list"
+        case .all: return "Repeat all in list — click to turn off"
+        }
     }
 }
 
