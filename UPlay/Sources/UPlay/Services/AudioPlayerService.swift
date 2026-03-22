@@ -149,6 +149,20 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         clearDeferredQueue()
         startPlayback(with: track, clearResolvedQueue: true, sourceItemID: sourceItemID)
     }
+    
+    /// Sets immediate title/source hint while a single-track stream is still resolving.
+    public func setPendingSinglePlayHint(title: String, sourceItemID: UUID?) {
+        clearDeferredQueueIfUnused()
+        currentDisplayTitle = title
+        currentSourceItemID = sourceItemID
+    }
+    
+    public func clearPendingSinglePlayHint(sourceItemID: UUID?) {
+        guard currentTrack == nil else { return }
+        guard currentSourceItemID == sourceItemID else { return }
+        currentDisplayTitle = nil
+        currentSourceItemID = nil
+    }
 
     /// Plays an ordered list of tracks starting from the first.
     public func playQueue(_ tracks: [Track]) {

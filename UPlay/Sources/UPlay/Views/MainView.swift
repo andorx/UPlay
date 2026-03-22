@@ -144,6 +144,7 @@ struct ItemRowView: View {
 
         errorMessage = nil
         isPlayingLoading = true
+        audioPlayer.setPendingSinglePlayHint(title: item.title, sourceItemID: item.id)
 
         Task {
             do {
@@ -154,6 +155,7 @@ struct ItemRowView: View {
                 }
             } catch {
                 await MainActor.run {
+                    audioPlayer.clearPendingSinglePlayHint(sourceItemID: item.id)
                     errorMessage = error.localizedDescription
                     isPlayingLoading = false
                 }
