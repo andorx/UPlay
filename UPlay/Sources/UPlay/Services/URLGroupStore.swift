@@ -67,8 +67,17 @@ public final class URLGroupStore: ObservableObject, @unchecked Sendable {
 
     // MARK: - Item Operations
 
+    private func normalizedURLString(_ urlString: String) -> String {
+        urlString
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+    }
+
     func addItem(to groupID: UUID, urlString: String, title: String) {
         guard let index = groups.firstIndex(where: { $0.id == groupID }) else { return }
+        let normalized = normalizedURLString(urlString)
+        guard !normalized.isEmpty else { return }
+        guard !groups[index].items.contains(where: { normalizedURLString($0.urlString) == normalized }) else { return }
         let item = URLItem(urlString: urlString, title: title)
         groups[index].items.append(item)
     }
@@ -81,6 +90,9 @@ public final class URLGroupStore: ObservableObject, @unchecked Sendable {
     // MARK: - Root / Move Operations
     
     func addRootItem(urlString: String, title: String) {
+        let normalized = normalizedURLString(urlString)
+        guard !normalized.isEmpty else { return }
+        guard !unassignedItems.contains(where: { normalizedURLString($0.urlString) == normalized }) else { return }
         let item = URLItem(urlString: urlString, title: title)
         unassignedItems.append(item)
     }
@@ -100,7 +112,10 @@ public final class URLGroupStore: ObservableObject, @unchecked Sendable {
         
         // Add to the designated group
         if let index = groups.firstIndex(where: { $0.id == groupID }) {
-            groups[index].items.append(item)
+            let normalized = normalizedURLString(item.urlString)
+            if !groups[index].items.contains(where: { normalizedURLString($0.urlString) == normalized }) {
+                groups[index].items.append(item)
+            }
         }
     }
     
