@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		073B83D48A7F6A2DC2CBE278 /* URLGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F9DC6263F781D6A31E5DE3 /* URLGroup.swift */; };
+		BBCC2345DDEEFF0011223344 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AABB1234CCDDEEFF00112233 /* Assets.xcassets */; };
 		2B3F450357DD34D96ADE3888 /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 49DECCACBA42775C9E736910 /* YouTubeKit */; };
 		53775D96C40F031CB654A482 /* YouTubeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FEC3CD27DB63B0331121AF /* YouTubeService.swift */; };
 		69A9550E94092F4E71090F20 /* UPlayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0607FD21C13362156D04B89 /* UPlayApp.swift */; };
@@ -22,6 +23,7 @@
 
 /* Begin PBXFileReference section */
 		01F9DC6263F781D6A31E5DE3 /* URLGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLGroup.swift; sourceTree = "<group>"; };
+		AABB1234CCDDEEFF00112233 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		375684D6C7E1434AE9878C96 /* UPlay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UPlay.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		39C99AEE02D7524B31EBA854 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		40AE78C9B29F30AB16BCB4AC /* URLGroupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLGroupStore.swift; sourceTree = "<group>"; };
@@ -49,6 +51,7 @@
 		16D328F54C52EC804941567A /* UPlay */ = {
 			isa = PBXGroup;
 			children = (
+				AABB1234CCDDEEFF00112233 /* Assets.xcassets */,
 				B0607FD21C13362156D04B89 /* UPlayApp.swift */,
 				7117085201F53A7F9ADEFA38 /* Models */,
 				39308E36609050377E865B44 /* Services */,
@@ -106,6 +109,17 @@
 		};
 /* End PBXGroup section */
 
+/* Begin PBXResourcesBuildPhase section */
+		CCDD3456EEFF001122334455 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BBCC2345DDEEFF0011223344 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXNativeTarget section */
 		A76CA93215E91F313D2AAFF3 /* UPlay */ = {
 			isa = PBXNativeTarget;
@@ -113,6 +127,7 @@
 			buildPhases = (
 				8489A80ED4CEF4AD6BAF1B1F /* Sources */,
 				25C13E872D52F2436C9163B2 /* Frameworks */,
+				CCDD3456EEFF001122334455 /* Resources */,
 			);
 			buildRules = (
 			);
