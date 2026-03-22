@@ -137,7 +137,7 @@ struct ItemRowView: View {
             do {
                 let track = try await ytService.fetchTrack(from: url)
                 await MainActor.run {
-                    audioPlayer.play(track: track)
+                    audioPlayer.playSingle(track: track)
                     isPlayingLoading = false
                 }
             } catch {

@@ -3,10 +3,13 @@ import SwiftUI
 struct SongListView: View {
     @EnvironmentObject var groupStore: URLGroupStore
     @EnvironmentObject var ytService: YouTubeService
+    @EnvironmentObject var audioPlayer: AudioPlayerService
 
     var selection: SidebarSelection?
 
     @State private var isPresentingAddURL = false
+    @State private var isPlayAllLoading = false
+    @State private var playAllErrorMessage: String?
     /// Drives list row selection highlight for the active song row.
     @State private var selectedSongID: UUID?
 
@@ -30,6 +33,15 @@ struct SongListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let playAllErrorMessage {
+                Text(playAllErrorMessage)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            }
+
             if displayedItems.isEmpty {
                 VStack(spacing: 12) {
                     Image(systemName: "music.note")
@@ -56,6 +68,19 @@ struct SongListView: View {
         }
         .navigationTitle(navigationTitle)
         .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button(action: playDisplayedItemsInOrder) {
+                    if isPlayAllLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Label("Play All", systemImage: "text.line.first.and.arrowtriangle.forward")
+                    }
+                }
+                .disabled(displayedItems.isEmpty || isPlayAllLoading)
+                .help("Play the current list in order")
+            }
+
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isPresentingAddURL = true
@@ -72,11 +97,23 @@ struct SongListView: View {
         }
         .onChange(of: selection) { _ in
             selectedSongID = nil
+            playAllErrorMessage = nil
         }
         .onChange(of: displayedItems.map(\.id)) { ids in
             if let id = selectedSongID, !ids.contains(id) {
                 selectedSongID = nil
             }
+        }
+    }
+    
+    private func playDisplayedItemsInOrder() {
+        let items = displayedItems
+        guard !items.isEmpty else { return }
+
+        playAllErrorMessage = nil
+        isPlayAllLoading = false
+        audioPlayer.playDeferredQueue(items: items) { url in
+            try await ytService.fetchTrack(from: url)
         }
     }
 }

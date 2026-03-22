@@ -52,11 +52,25 @@ struct PlayerView: View {
                         VStack(alignment: .leading) {
                             Text(current.title).font(.body).lineLimit(1).frame(maxWidth: 200, alignment: .leading)
                             Text(current.author).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                            if let upcomingTitle = audioPlayer.upcomingTitle {
+                                Text("Up next: \(upcomingTitle)")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: 200, alignment: .leading)
+                            }
                         }
                     } else {
                         Color.gray.frame(width: 40, height: 40).cornerRadius(4)
                         VStack(alignment: .leading) {
                             Text("No track").font(.body).foregroundColor(.secondary)
+                            if let upcomingTitle = audioPlayer.upcomingTitle {
+                                Text("Up next: \(upcomingTitle)")
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: 200, alignment: .leading)
+                            }
                         }
                     }
                     Spacer()

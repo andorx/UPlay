@@ -11,9 +11,21 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
 
     @Published public var currentTrack: Track?
     @Published public var queue: [Track] = []
+    @Published var deferredQueue: [URLItem] = []
     @Published public var isPlaying: Bool = false
     @Published public var progress: Double = 0.0 // 0.0 to 1.0
     @Published public var duration: Double = 0.0
+    
+    public var upcomingTrack: Track? {
+        queue.first
+    }
+    
+    public var upcomingTitle: String? {
+        queue.first?.title ?? deferredQueue.first?.title
+    }
+
+    private var deferredQueueResolver: ((URL) async throws -> Track)?
+    private var deferredResolveTask: Task<Void, Never>?
 
     public init() {
         self.player = AVQueuePlayer()
@@ -121,20 +133,47 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         return AVPlayerItem(asset: asset)
     }
 
-    public func play(track: Track) {
-        let playerItem = playerItem(for: track.streamURL, youTubeVideoID: track.id)
+    /// Plays a single track immediately and clears any existing queue.
+    public func playSingle(track: Track) {
+        clearDeferredQueue()
+        startPlayback(with: track, clearResolvedQueue: true)
+    }
 
-        if currentTrack == nil {
-            currentTrack = track
-            player.replaceCurrentItem(with: playerItem)
-            player.play()
+    /// Plays an ordered list of tracks starting from the first.
+    public func playQueue(_ tracks: [Track]) {
+        clearDeferredQueue()
+        guard let firstTrack = tracks.first else { return }
+        queue = Array(tracks.dropFirst())
+        startPlayback(with: firstTrack, clearResolvedQueue: false)
+    }
+
+    /// Adds a track to the queue, or starts playback if currently idle.
+    public func enqueue(track: Track) {
+        clearDeferredQueueIfUnused()
+        if player.currentItem == nil && currentTrack == nil {
+            playSingle(track: track)
         } else {
             queue.append(track)
-            // If the player is currently idle and the queue was empty, start it:
-            if player.currentItem == nil {
-                nextTrack()
-            }
         }
+    }
+    
+    /// Plays a queue lazily: resolve only the track needed for immediate playback,
+    /// then resolve subsequent items one-by-one when each track completes.
+    func playDeferredQueue(items: [URLItem], resolver: @escaping (URL) async throws -> Track) {
+        clearDeferredQueue()
+        deferredQueue = items
+        deferredQueueResolver = resolver
+        queue.removeAll()
+        currentTrack = nil
+        player.removeAllItems()
+        progress = 0
+        duration = 0
+        resolveAndPlayNextDeferredItem()
+    }
+    
+    /// Backward-compatible entry point for existing callers.
+    public func play(track: Track) {
+        enqueue(track: track)
     }
 
     public func togglePlayPause() {
@@ -158,16 +197,83 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     }
 
     public func nextTrack() {
-        guard !queue.isEmpty else {
+        if !queue.isEmpty {
+            let track = queue.removeFirst()
+            startPlayback(with: track, clearResolvedQueue: false)
+            return
+        }
+        
+        if !deferredQueue.isEmpty {
+            resolveAndPlayNextDeferredItem()
+            return
+        }
+        
+        currentTrack = nil
+        player.removeAllItems()
+        progress = 0
+        duration = 0
+    }
+    
+    private func clearDeferredQueue() {
+        deferredResolveTask?.cancel()
+        deferredResolveTask = nil
+        deferredQueue.removeAll()
+        deferredQueueResolver = nil
+    }
+    
+    private func clearDeferredQueueIfUnused() {
+        guard deferredQueue.isEmpty else { return }
+        deferredResolveTask?.cancel()
+        deferredResolveTask = nil
+        deferredQueueResolver = nil
+    }
+    
+    private func resolveAndPlayNextDeferredItem() {
+        guard deferredResolveTask == nil else { return }
+        guard !deferredQueue.isEmpty else { return }
+        guard let resolver = deferredQueueResolver else {
             currentTrack = nil
             player.removeAllItems()
             progress = 0
+            duration = 0
             return
         }
-
-        let track = queue.removeFirst()
-        currentTrack = track
+        let nextItem = deferredQueue.removeFirst()
+        
+        deferredResolveTask = Task { [weak self] in
+            defer {
+                Task { @MainActor [weak self] in
+                    self?.deferredResolveTask = nil
+                }
+            }
+            guard let self else { return }
+            guard let url = URL(string: nextItem.urlString) else {
+                await MainActor.run {
+                    self.resolveAndPlayNextDeferredItem()
+                }
+                return
+            }
+            do {
+                let track = try await resolver(url)
+                await MainActor.run {
+                    self.startPlayback(with: track, clearResolvedQueue: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.resolveAndPlayNextDeferredItem()
+                }
+            }
+        }
+    }
+    
+    private func startPlayback(with track: Track, clearResolvedQueue: Bool) {
         let playerItem = playerItem(for: track.streamURL, youTubeVideoID: track.id)
+        if clearResolvedQueue {
+            queue.removeAll()
+        }
+        currentTrack = track
+        progress = 0
+        duration = 0
         player.replaceCurrentItem(with: playerItem)
         player.play()
     }

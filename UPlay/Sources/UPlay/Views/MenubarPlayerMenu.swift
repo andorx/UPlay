@@ -5,16 +5,26 @@ struct MenubarPlayerMenu: View {
     @EnvironmentObject private var audioPlayer: AudioPlayerService
 
     private var canResumePlayback: Bool {
-        audioPlayer.currentTrack != nil || !audioPlayer.queue.isEmpty
+        audioPlayer.currentTrack != nil || !audioPlayer.queue.isEmpty || !audioPlayer.deferredQueue.isEmpty
     }
 
     private var nowPlayingTitle: String {
         audioPlayer.currentTrack?.title ?? "No song playing"
     }
+    
+    private var upNextTitle: String? {
+        audioPlayer.upcomingTitle
+    }
 
     var body: some View {
         Text(nowPlayingTitle)
             .lineLimit(1)
+        
+        if let upNextTitle {
+            Text("Up next: \(upNextTitle)")
+                .lineLimit(1)
+                .foregroundColor(.secondary)
+        }
 
         Divider()
 
