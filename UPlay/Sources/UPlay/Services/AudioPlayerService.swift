@@ -18,6 +18,8 @@ public enum RepeatMode: String, CaseIterable {
 
 public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     private static let logPrefix = "[AudioPlayerService]"
+    /// Used for “double-press previous” behavior and UI copy.
+    public static let previousTrackSeekThresholdSeconds: TimeInterval = 3
 
     private var player: AVQueuePlayer
     private var timeObserverToken: Any?
@@ -32,6 +34,18 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     @Published public var progress: Double = 0.0 // 0.0 to 1.0
     @Published public var duration: Double = 0.0
     @Published public var repeatMode: RepeatMode = .off
+    @Published public private(set) var canGoToPreviousTrack: Bool = false
+    @Published public private(set) var canGoToNextTrack: Bool = false
+
+    private struct PlaybackSnapshot {
+        let track: Track
+        let sourceItemID: UUID?
+        let displayTitle: String?
+        let queue: [Track]
+        let deferredItems: [URLItem]
+    }
+
+    private var historyStack: [PlaybackSnapshot] = []
 
     /// Snapshot for "Play All" / deferred group playback (repeat all).
     private var groupSessionURLItems: [URLItem]?
@@ -114,8 +128,10 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
             let duration = currentItem.duration.seconds
             if duration.isFinite && duration > 0 {
                 Task { @MainActor [weak self] in
-                    self?.duration = duration
-                    self?.progress = time.seconds / duration
+                    guard let self else { return }
+                    self.duration = duration
+                    self.progress = time.seconds / duration
+                    self.refreshNavigationState()
                 }
             }
         }
@@ -163,12 +179,14 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     public func playSingle(track: Track) {
         clearDeferredQueue()
         clearGroupSessionSnapshots()
+        clearPlaybackHistory()
         startPlayback(with: track, clearResolvedQueue: true, sourceItemID: nil)
     }
     
     public func playSingle(track: Track, sourceItemID: UUID?) {
         clearDeferredQueue()
         clearGroupSessionSnapshots()
+        clearPlaybackHistory()
         startPlayback(with: track, clearResolvedQueue: true, sourceItemID: sourceItemID)
     }
     
@@ -187,8 +205,11 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     }
 
     /// Plays an ordered list of tracks starting from the first.
-    public func playQueue(_ tracks: [Track]) {
+    public func playQueue(_ tracks: [Track], clearHistory: Bool = true) {
         clearDeferredQueue()
+        if clearHistory {
+            clearPlaybackHistory()
+        }
         groupSessionURLItems = nil
         groupSessionTracks = tracks.isEmpty ? nil : tracks
         guard let firstTrack = tracks.first else { return }
@@ -210,6 +231,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     /// then resolve subsequent items one-by-one when each track completes.
     func playDeferredQueue(items: [URLItem], resolver: @escaping (URL) async throws -> Track) {
         clearDeferredQueue()
+        clearPlaybackHistory()
         groupSessionTracks = nil
         groupSessionURLItems = items.isEmpty ? nil : items
         deferredQueue = items
@@ -222,6 +244,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         progress = 0
         duration = 0
         resolveAndPlayNextDeferredItem()
+        refreshNavigationState()
     }
     
     /// Backward-compatible entry point for existing callers.
@@ -255,26 +278,54 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         case .one: repeatMode = .all
         case .all: repeatMode = .off
         }
+        refreshNavigationState()
     }
 
     /// Skip forward: next in queue, or wrap the current list when repeat-all is on; does not apply repeat-one.
     public func nextTrack() {
         if !queue.isEmpty {
+            pushHistoryFromCurrentState()
             let track = queue.removeFirst()
             startPlayback(with: track, clearResolvedQueue: false, sourceItemID: nil)
             return
         }
 
         if !deferredQueue.isEmpty {
+            pushHistoryFromCurrentState()
             resolveAndPlayNextDeferredItem()
             return
         }
 
-        if repeatMode == .all, restartGroupSessionIfPossible() {
+        if repeatMode == .all, restartGroupSessionIfPossibleForUserSkip() {
             return
         }
 
         stopAtEndOfContent()
+    }
+
+    /// Go to the previous track, or restart the current track if far enough into playback.
+    public func previousTrack() {
+        if canRestartCurrentFromPreviousButton {
+            seek(to: 0)
+            return
+        }
+        guard let snap = historyStack.popLast() else { return }
+        deferredResolveTask?.cancel()
+        deferredResolveTask = nil
+        queue = snap.queue
+        deferredQueue = snap.deferredItems
+        startPlayback(
+            with: snap.track,
+            clearResolvedQueue: false,
+            sourceItemID: snap.sourceItemID,
+            displayTitleOverride: snap.displayTitle
+        )
+    }
+
+    private var canRestartCurrentFromPreviousButton: Bool {
+        guard currentTrack != nil else { return false }
+        let elapsed = progress * duration
+        return duration > 0 && elapsed.isFinite && elapsed > Self.previousTrackSeekThresholdSeconds
     }
 
     private func handleNaturalTrackEnd() {
@@ -284,17 +335,19 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         }
 
         if !queue.isEmpty {
+            pushHistoryFromCurrentState()
             let track = queue.removeFirst()
             startPlayback(with: track, clearResolvedQueue: false, sourceItemID: nil)
             return
         }
 
         if !deferredQueue.isEmpty {
+            pushHistoryFromCurrentState()
             resolveAndPlayNextDeferredItem()
             return
         }
 
-        if repeatMode == .all, restartGroupSessionIfPossible() {
+        if repeatMode == .all, restartGroupSessionIfPossibleFromNaturalEnd() {
             return
         }
 
@@ -312,18 +365,65 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         }
     }
 
+    /// Repeat-all after the last track finishes: loop without growing history.
     @discardableResult
-    private func restartGroupSessionIfPossible() -> Bool {
+    private func restartGroupSessionIfPossibleFromNaturalEnd() -> Bool {
         if let items = groupSessionURLItems, !items.isEmpty, deferredQueueResolver != nil {
             deferredQueue = items
             resolveAndPlayNextDeferredItem()
             return true
         }
         if let tracks = groupSessionTracks, !tracks.isEmpty {
-            playQueue(tracks)
+            playQueue(tracks, clearHistory: false)
             return true
         }
         return false
+    }
+
+    /// Repeat-all when the user taps next on the last track: keep history so Previous can return.
+    @discardableResult
+    private func restartGroupSessionIfPossibleForUserSkip() -> Bool {
+        if let items = groupSessionURLItems, !items.isEmpty, deferredQueueResolver != nil {
+            pushHistoryFromCurrentState()
+            deferredQueue = items
+            resolveAndPlayNextDeferredItem()
+            return true
+        }
+        if let tracks = groupSessionTracks, !tracks.isEmpty {
+            pushHistoryFromCurrentState()
+            playQueue(tracks, clearHistory: false)
+            return true
+        }
+        return false
+    }
+
+    private func pushHistoryFromCurrentState() {
+        guard let track = currentTrack else { return }
+        historyStack.append(
+            PlaybackSnapshot(
+                track: track,
+                sourceItemID: currentSourceItemID,
+                displayTitle: currentDisplayTitle,
+                queue: queue,
+                deferredItems: deferredQueue
+            )
+        )
+        refreshNavigationState()
+    }
+
+    private func clearPlaybackHistory() {
+        historyStack.removeAll()
+        refreshNavigationState()
+    }
+
+    private func refreshNavigationState() {
+        let hasCurrent = currentTrack != nil
+        let pastSeekBackThreshold =
+            hasCurrent && duration > 0 && (progress * duration) > Self.previousTrackSeekThresholdSeconds
+        canGoToPreviousTrack = hasCurrent && (pastSeekBackThreshold || !historyStack.isEmpty)
+
+        // Next is available whenever there is a current track (advance, wrap with repeat-all, or stop).
+        canGoToNextTrack = hasCurrent
     }
 
     private func clearGroupSessionSnapshots() {
@@ -338,6 +438,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         player.removeAllItems()
         progress = 0
         duration = 0
+        clearPlaybackHistory()
     }
     
     private func clearDeferredQueue() {
@@ -423,6 +524,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         duration = 0
         player.replaceCurrentItem(with: playerItem)
         player.play()
+        refreshNavigationState()
     }
 
     public func seek(to percentage: Double) {
@@ -431,7 +533,11 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         guard duration.isFinite else { return }
 
         let targetTime = CMTime(seconds: duration * percentage, preferredTimescale: 600)
-        player.seek(to: targetTime)
+        player.seek(to: targetTime) { [weak self] _ in
+            Task { @MainActor in
+                self?.refreshNavigationState()
+            }
+        }
     }
 
     public func setVolume(_ volume: Float) {

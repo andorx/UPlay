@@ -82,12 +82,13 @@ struct PlayerView: View {
                 // Controls
                 HStack(spacing: 16) {
                     Button(action: {
-                        // Previous not fully implemented in queue yet, just reset for now
-                        audioPlayer.seek(to: 0)
+                        audioPlayer.previousTrack()
                     }) {
                         Image(systemName: "backward.fill").font(.title2)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .disabled(!audioPlayer.canGoToPreviousTrack)
+                    .help(previousButtonHelp)
 
                     Button(action: {
                         audioPlayer.togglePlayPause()
@@ -103,6 +104,8 @@ struct PlayerView: View {
                         Image(systemName: "forward.fill").font(.title2)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .disabled(!audioPlayer.canGoToNextTrack)
+                    .help(nextButtonHelp)
 
                 }
 
@@ -160,6 +163,23 @@ struct PlayerView: View {
         case .one: return "Repeat one — click to repeat all in list"
         case .all: return "Repeat all in list — click to turn off"
         }
+    }
+
+    private var previousButtonHelp: String {
+        guard audioPlayer.canGoToPreviousTrack else {
+            return "Previous track (not available)"
+        }
+        let elapsed = audioPlayer.progress * audioPlayer.duration
+        if audioPlayer.duration > 0, elapsed > AudioPlayerService.previousTrackSeekThresholdSeconds {
+            return "Jump to start of this track"
+        }
+        return "Previous track"
+    }
+
+    private var nextButtonHelp: String {
+        audioPlayer.canGoToNextTrack
+            ? "Next track"
+            : "Next track (not available)"
     }
 }
 
