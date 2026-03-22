@@ -74,11 +74,22 @@ struct ItemRowView: View {
     let item: URLItem
     @State private var isPlayingLoading: Bool = false
     @State private var errorMessage: String?
+    
+    private var isCurrentPlayingItem: Bool {
+        audioPlayer.currentSourceItemID == item.id
+    }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
-                Text(item.title).font(.headline)
+                HStack(spacing: 6) {
+                    if isCurrentPlayingItem {
+                        Image(systemName: "waveform")
+                            .font(.caption)
+                            .foregroundColor(.accentColor)
+                    }
+                    Text(item.title).font(.headline)
+                }
                 Text(item.urlString).font(.caption).foregroundColor(.secondary).lineLimit(1)
             }
             Spacer()
@@ -99,6 +110,7 @@ struct ItemRowView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 .foregroundColor(.accentColor)
+                .disabled(isCurrentPlayingItem)
             }
         }
         .padding(.vertical, 4)
@@ -137,7 +149,7 @@ struct ItemRowView: View {
             do {
                 let track = try await ytService.fetchTrack(from: url)
                 await MainActor.run {
-                    audioPlayer.playSingle(track: track)
+                    audioPlayer.playSingle(track: track, sourceItemID: item.id)
                     isPlayingLoading = false
                 }
             } catch {

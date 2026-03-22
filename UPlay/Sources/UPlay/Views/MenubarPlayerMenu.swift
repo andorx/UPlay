@@ -9,7 +9,7 @@ struct MenubarPlayerMenu: View {
     }
 
     private var nowPlayingTitle: String {
-        audioPlayer.currentTrack?.title ?? "No song playing"
+        audioPlayer.nowPlayingTitle ?? "No song playing"
     }
     
     private var upNextTitle: String? {

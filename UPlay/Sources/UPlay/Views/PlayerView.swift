@@ -63,7 +63,9 @@ struct PlayerView: View {
                     } else {
                         Color.gray.frame(width: 40, height: 40).cornerRadius(4)
                         VStack(alignment: .leading) {
-                            Text("No track").font(.body).foregroundColor(.secondary)
+                            Text(audioPlayer.nowPlayingTitle ?? "No track")
+                                .font(.body)
+                                .foregroundColor(.secondary)
                             if let upcomingTitle = audioPlayer.upcomingTitle {
                                 Text("Up next: \(upcomingTitle)")
                                     .font(.caption2)

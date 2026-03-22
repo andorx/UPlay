@@ -10,8 +10,10 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     private var itemDebugCancellables = Set<AnyCancellable>()
 
     @Published public var currentTrack: Track?
+    @Published public private(set) var currentSourceItemID: UUID?
     @Published public var queue: [Track] = []
     @Published var deferredQueue: [URLItem] = []
+    @Published public private(set) var currentDisplayTitle: String?
     @Published public var isPlaying: Bool = false
     @Published public var progress: Double = 0.0 // 0.0 to 1.0
     @Published public var duration: Double = 0.0
@@ -22,6 +24,10 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     
     public var upcomingTitle: String? {
         queue.first?.title ?? deferredQueue.first?.title
+    }
+    
+    public var nowPlayingTitle: String? {
+        currentDisplayTitle ?? currentTrack?.title
     }
 
     private var deferredQueueResolver: ((URL) async throws -> Track)?
@@ -136,7 +142,12 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     /// Plays a single track immediately and clears any existing queue.
     public func playSingle(track: Track) {
         clearDeferredQueue()
-        startPlayback(with: track, clearResolvedQueue: true)
+        startPlayback(with: track, clearResolvedQueue: true, sourceItemID: nil)
+    }
+    
+    public func playSingle(track: Track, sourceItemID: UUID?) {
+        clearDeferredQueue()
+        startPlayback(with: track, clearResolvedQueue: true, sourceItemID: sourceItemID)
     }
 
     /// Plays an ordered list of tracks starting from the first.
@@ -144,7 +155,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         clearDeferredQueue()
         guard let firstTrack = tracks.first else { return }
         queue = Array(tracks.dropFirst())
-        startPlayback(with: firstTrack, clearResolvedQueue: false)
+        startPlayback(with: firstTrack, clearResolvedQueue: false, sourceItemID: nil)
     }
 
     /// Adds a track to the queue, or starts playback if currently idle.
@@ -165,6 +176,8 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         deferredQueueResolver = resolver
         queue.removeAll()
         currentTrack = nil
+        currentSourceItemID = nil
+        currentDisplayTitle = nil
         player.removeAllItems()
         progress = 0
         duration = 0
@@ -199,7 +212,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     public func nextTrack() {
         if !queue.isEmpty {
             let track = queue.removeFirst()
-            startPlayback(with: track, clearResolvedQueue: false)
+            startPlayback(with: track, clearResolvedQueue: false, sourceItemID: nil)
             return
         }
         
@@ -209,6 +222,8 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         }
         
         currentTrack = nil
+        currentSourceItemID = nil
+        currentDisplayTitle = nil
         player.removeAllItems()
         progress = 0
         duration = 0
@@ -218,6 +233,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         deferredResolveTask?.cancel()
         deferredResolveTask = nil
         deferredQueue.removeAll()
+        currentDisplayTitle = nil
         deferredQueueResolver = nil
     }
     
@@ -230,15 +246,23 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     
     private func resolveAndPlayNextDeferredItem() {
         guard deferredResolveTask == nil else { return }
-        guard !deferredQueue.isEmpty else { return }
+        guard !deferredQueue.isEmpty else {
+            if currentTrack == nil {
+                currentDisplayTitle = nil
+            }
+            return
+        }
         guard let resolver = deferredQueueResolver else {
             currentTrack = nil
+            currentSourceItemID = nil
+            currentDisplayTitle = nil
             player.removeAllItems()
             progress = 0
             duration = 0
             return
         }
         let nextItem = deferredQueue.removeFirst()
+        currentDisplayTitle = nextItem.title
         
         deferredResolveTask = Task { [weak self] in
             defer {
@@ -256,7 +280,12 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
             do {
                 let track = try await resolver(url)
                 await MainActor.run {
-                    self.startPlayback(with: track, clearResolvedQueue: true)
+                    self.startPlayback(
+                        with: track,
+                        clearResolvedQueue: true,
+                        sourceItemID: nextItem.id,
+                        displayTitleOverride: nextItem.title
+                    )
                 }
             } catch {
                 await MainActor.run {
@@ -266,12 +295,19 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         }
     }
     
-    private func startPlayback(with track: Track, clearResolvedQueue: Bool) {
+    private func startPlayback(
+        with track: Track,
+        clearResolvedQueue: Bool,
+        sourceItemID: UUID?,
+        displayTitleOverride: String? = nil
+    ) {
         let playerItem = playerItem(for: track.streamURL, youTubeVideoID: track.id)
         if clearResolvedQueue {
             queue.removeAll()
         }
         currentTrack = track
+        currentSourceItemID = sourceItemID
+        currentDisplayTitle = displayTitleOverride ?? track.title
         progress = 0
         duration = 0
         player.replaceCurrentItem(with: playerItem)

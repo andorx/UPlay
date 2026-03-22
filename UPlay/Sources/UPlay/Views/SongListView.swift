@@ -62,6 +62,11 @@ struct SongListView: View {
                         ItemRowView(item: item)
                             .tag(item.id)
                             .draggable(item.id.uuidString)
+                            .listRowBackground(
+                                audioPlayer.currentSourceItemID == item.id
+                                    ? Color.accentColor.opacity(0.14)
+                                    : Color.clear
+                            )
                     }
                 }
             }
