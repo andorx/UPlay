@@ -8,16 +8,20 @@ struct MenubarPlayerMenu: View {
         audioPlayer.currentTrack != nil || !audioPlayer.queue.isEmpty
     }
 
-    var body: some View {
-        Button("Play") {
-            audioPlayer.togglePlayPause()
-        }
-        .disabled(audioPlayer.isPlaying || !canResumePlayback)
+    private var nowPlayingTitle: String {
+        audioPlayer.currentTrack?.title ?? "No song playing"
+    }
 
-        Button("Pause") {
+    var body: some View {
+        Text(nowPlayingTitle)
+            .lineLimit(1)
+
+        Divider()
+
+        Button(audioPlayer.isPlaying ? "Pause" : "Play") {
             audioPlayer.togglePlayPause()
         }
-        .disabled(!audioPlayer.isPlaying)
+        .disabled(!audioPlayer.isPlaying && !canResumePlayback)
 
         Divider()
 

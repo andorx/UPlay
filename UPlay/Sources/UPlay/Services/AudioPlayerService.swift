@@ -138,11 +138,19 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     }
 
     public func togglePlayPause() {
-        if player.timeControlStatus == .playing {
+        if player.rate > 0 || isPlaying {
             player.pause()
+            isPlaying = false
         } else {
             if player.currentItem != nil {
                 player.play()
+                isPlaying = true
+            } else if let track = currentTrack {
+                // Rebuild the current item if it was cleared while preserving current track context.
+                let playerItem = playerItem(for: track.streamURL, youTubeVideoID: track.id)
+                player.replaceCurrentItem(with: playerItem)
+                player.play()
+                isPlaying = true
             } else if !queue.isEmpty {
                 nextTrack()
             }
