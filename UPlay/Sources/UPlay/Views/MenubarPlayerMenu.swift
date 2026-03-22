@@ -11,7 +11,7 @@ struct MenubarPlayerMenu: View {
     private var nowPlayingTitle: String {
         audioPlayer.nowPlayingTitle ?? "No song playing"
     }
-    
+
     private var upNextTitle: String? {
         audioPlayer.upcomingTitle
     }
@@ -19,7 +19,7 @@ struct MenubarPlayerMenu: View {
     var body: some View {
         Text(nowPlayingTitle)
             .lineLimit(1)
-        
+
         if let upNextTitle {
             Text("Up next: \(upNextTitle)")
                 .lineLimit(1)
@@ -36,9 +36,15 @@ struct MenubarPlayerMenu: View {
         Divider()
 
         Button("Show UPlay") {
-            NSApp.activate(ignoringOtherApps: true)
-            NSApp.windows.forEach { $0.makeKeyAndOrderFront(nil) }
+            showMainWindow()
         }
+
+        Divider()
+
+        Button("Quit UPlay") {
+            NSApp.terminate(nil)
+        }
+        .keyboardShortcut("q")
     }
 }
 
