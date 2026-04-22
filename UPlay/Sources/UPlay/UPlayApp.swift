@@ -41,10 +41,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
 }
 
 @MainActor func showMainWindow() {
-    NSApp.setActivationPolicy(.regular)
-    NSApp.activate(ignoringOtherApps: true)
-    for window in NSApp.windows where window.canBecomeMain {
-        window.makeKeyAndOrderFront(nil)
+    if NSApp.activationPolicy() == .accessory {
+        // Transition from accessory → regular.
+        // Escape the MenuBarExtra menu-tracking run loop first,
+        // then use NSWorkspace.openApplication to activate through
+        // the same system path as clicking the dock icon.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NSApp.setActivationPolicy(.regular)
+
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(
+                at: Bundle.main.bundleURL,
+                configuration: config
+            ) { _, _ in }
+        }
+    } else {
+        // Already regular (e.g. called from applicationShouldHandleReopen
+        // after dock-icon click or after the openApplication call above).
+        for window in NSApp.windows where window.canBecomeMain {
+            if window.isMiniaturized {
+                window.deminiaturize(nil)
+            }
+            window.makeKeyAndOrderFront(nil)
+        }
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
