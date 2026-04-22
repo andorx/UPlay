@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Combine
+import MediaPlayer
 
 public enum RepeatMode: String, CaseIterable {
     case off
@@ -22,6 +23,10 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     public static let previousTrackSeekThresholdSeconds: TimeInterval = 3
 
     private var player: AVQueuePlayer
+    /// Retained reference to the item we handed to the player.
+    /// `AVQueuePlayer` nils out `currentItem` when the last item finishes,
+    /// so we need our own reference to match `AVPlayerItemDidPlayToEndTime`.
+    private var activePlayerItem: AVPlayerItem?
     private var timeObserverToken: Any?
     private var itemDebugCancellables = Set<AnyCancellable>()
 
@@ -73,11 +78,90 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         player.automaticallyWaitsToMinimizeStalling = false
         setupAudioSession()
         setupObservers()
+        setupRemoteCommandCenter()
     }
 
     private func setupAudioSession() {
         // Not strictly required on macOS unless building Catalyst.
         // But good practice if bridging.
+    }
+
+    // MARK: - Media Remote / Now Playing Integration
+
+    private func setupRemoteCommandCenter() {
+        let commandCenter = MPRemoteCommandCenter.shared()
+
+        commandCenter.playCommand.isEnabled = true
+        commandCenter.playCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { @MainActor in
+                if !self.isPlaying {
+                    self.togglePlayPause()
+                }
+            }
+            return .success
+        }
+
+        commandCenter.pauseCommand.isEnabled = true
+        commandCenter.pauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { @MainActor in
+                if self.isPlaying {
+                    self.togglePlayPause()
+                }
+            }
+            return .success
+        }
+
+        commandCenter.togglePlayPauseCommand.isEnabled = true
+        commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { @MainActor in
+                self.togglePlayPause()
+            }
+            return .success
+        }
+
+        commandCenter.nextTrackCommand.isEnabled = true
+        commandCenter.nextTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { @MainActor in
+                self.nextTrack()
+            }
+            return .success
+        }
+
+        commandCenter.previousTrackCommand.isEnabled = true
+        commandCenter.previousTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { @MainActor in
+                self.previousTrack()
+            }
+            return .success
+        }
+
+        commandCenter.changePlaybackPositionCommand.isEnabled = true
+        commandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self,
+                  let positionEvent = event as? MPChangePlaybackPositionCommandEvent
+            else { return .commandFailed }
+            let targetSeconds = positionEvent.positionTime
+            Task { @MainActor in
+                guard self.duration > 0 else { return }
+                self.seek(to: targetSeconds / self.duration)
+            }
+            return .success
+        }
+    }
+
+    private func updateNowPlayingInfo() {
+        var info = [String: Any]()
+        let title = nowPlayingTitle ?? "UPlay"
+        info[MPMediaItemPropertyTitle] = title
+        info[MPMediaItemPropertyPlaybackDuration] = duration
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress * duration
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     private func setupObservers() {
@@ -88,6 +172,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
                 print("\(Self.logPrefix) timeControlStatus=\(String(describing: status))")
                 Task { @MainActor [weak self] in
                     self?.isPlaying = (status == .playing)
+                    self?.updateNowPlayingInfo()
                 }
             }
             .store(in: &cancellables)
@@ -105,7 +190,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)
             .sink { [weak self] notification in
                 guard let self = self else { return }
-                guard let item = notification.object as? AVPlayerItem, item == self.player.currentItem else { return }
+                guard let item = notification.object as? AVPlayerItem, item === self.activePlayerItem else { return }
                 print("\(Self.logPrefix) AVPlayerItemDidPlayToEndTime")
                 Task { @MainActor [weak self] in
                     self?.handleNaturalTrackEnd()
@@ -132,6 +217,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
                     self.duration = duration
                     self.progress = time.seconds / duration
                     self.refreshNavigationState()
+                    self.updateNowPlayingInfo()
                 }
             }
         }
@@ -355,14 +441,14 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
     }
 
     private func restartCurrentFromBeginning() {
-        guard currentTrack != nil else { return }
-        player.seek(to: .zero) { [weak self] finished in
-            guard let self, finished else { return }
-            Task { @MainActor in
-                self.player.play()
-                self.isPlaying = true
-            }
-        }
+        guard let track = currentTrack else { return }
+        // AVQueuePlayer has already removed the finished item, so we must
+        // build a fresh AVPlayerItem rather than seeking the old one.
+        let newItem = playerItem(for: track.streamURL, youTubeVideoID: track.id)
+        activePlayerItem = newItem
+        progress = 0
+        player.replaceCurrentItem(with: newItem)
+        player.play()
     }
 
     /// Repeat-all after the last track finishes: loop without growing history.
@@ -435,10 +521,12 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         currentTrack = nil
         currentSourceItemID = nil
         currentDisplayTitle = nil
+        activePlayerItem = nil
         player.removeAllItems()
         progress = 0
         duration = 0
         clearPlaybackHistory()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
     
     private func clearDeferredQueue() {
@@ -522,6 +610,7 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
         currentDisplayTitle = displayTitleOverride ?? track.title
         progress = 0
         duration = 0
+        activePlayerItem = playerItem
         player.replaceCurrentItem(with: playerItem)
         player.play()
         refreshNavigationState()

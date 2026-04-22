@@ -46,7 +46,7 @@ struct MenubarPlayerMenu: View {
                 Text(mode.menuLabel).tag(mode)
             }
         }
-        .pickerStyle(.menu)
+        .pickerStyle(.inline)
 
         Divider()
 
