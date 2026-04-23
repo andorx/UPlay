@@ -2,6 +2,8 @@
 
 A native macOS YouTube audio player. Save YouTube URLs to a personal library, organize them into groups, and play audio directly — no browser required.
 
+![Default Screenshot](../screenshots/Default.png)
+
 ## Features
 
 - **Library management** — add YouTube video URLs and save them as named tracks
