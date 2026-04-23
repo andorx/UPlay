@@ -463,6 +463,21 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
             playQueue(tracks, clearHistory: false)
             return true
         }
+        
+        // Fallback for ad-hoc session (e.g. single track or manually built queue)
+        if currentTrack != nil || !historyStack.isEmpty {
+            var tracks = historyStack.map { $0.track }
+            if let current = currentTrack {
+                tracks.append(current)
+            }
+            tracks.append(contentsOf: queue)
+            
+            if !tracks.isEmpty {
+                playQueue(tracks, clearHistory: false)
+                return true
+            }
+        }
+        
         return false
     }
 
@@ -480,6 +495,20 @@ public final class AudioPlayerService: ObservableObject, @unchecked Sendable {
             playQueue(tracks, clearHistory: false)
             return true
         }
+        
+        // Fallback for ad-hoc session
+        if currentTrack != nil || !historyStack.isEmpty {
+            pushHistoryFromCurrentState()
+            
+            var tracks = historyStack.map { $0.track }
+            tracks.append(contentsOf: queue)
+            
+            if !tracks.isEmpty {
+                playQueue(tracks, clearHistory: false)
+                return true
+            }
+        }
+        
         return false
     }
 
